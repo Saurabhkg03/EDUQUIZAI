@@ -6,6 +6,8 @@ import { Loader2, Zap, Globe, BookOpen, Upload, X } from "lucide-react"
 import { getQuizSchema, fetchWithExponentialBackoff, API_URL_BASE } from "@/lib/ai"
 import { getGeminiApiKey } from "@/lib/ai"
 import * as pdfjs from "pdfjs-dist"
+import { functions } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
 
 // Set up the worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.mjs`

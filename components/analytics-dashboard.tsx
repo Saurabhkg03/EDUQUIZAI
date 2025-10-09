@@ -2,8 +2,9 @@
 
 import type React from "react"
 import { useState } from "react"
-import { TrendingUp, ListChecks, ArrowLeft, User, Clock, CheckCircle, XCircle } from "lucide-react"
+import { TrendingUp, ArrowLeft, User, Clock, CheckCircle, XCircle, Download } from "lucide-react"
 import Latex from "react-latex-next"
+import { Button } from "@/components/ui/button"
 
 export function AnalyticsDashboard({ quizzes }: { quizzes: any[] }) {
   const [selectedQuiz, setSelectedQuiz] = useState<any | null>(null)
@@ -17,16 +18,82 @@ export function AnalyticsDashboard({ quizzes }: { quizzes: any[] }) {
     return "text-error"
   }
 
+  const handleExportCSV = (quizData: any) => {
+    if (!quizData || !quizData.attempts) return;
+
+    // Create CSV headers
+    const headers = [
+      "Student Name",
+      "Date",
+      "Score (%)",
+      "Correct Answers",
+      "Total Questions",
+      ...quizData.questions.map((q: any, i: number) => `Q${i + 1}: ${q.question.replace(/,|\r?\n|\r/g, ' ')}`),
+    ];
+
+    // Create data rows
+    const rows = quizData.attempts.map((attempt: any) => {
+      const studentName = `"${attempt.studentName || "Unknown Student"}"`;
+      // FIX: Wrap date in quotes to handle commas within the date string
+      const date = `"${new Date(attempt.date).toLocaleString()}"`;
+      const scorePercent = attempt.score.toFixed(1);
+      const totalQuestions = attempt.totalQuestions || quizData.questions.length;
+      const correctAnswers = Math.round((attempt.score / 100) * totalQuestions);
+
+      const answers = quizData.questions.map((q: any, qIndex: number) => {
+        const studentAnswerRaw = attempt.studentAnswers[qIndex];
+        let studentAnswerDisplay = "Not Answered";
+
+        if (studentAnswerRaw !== undefined && studentAnswerRaw !== null) {
+           if (q.type === "MCQ") {
+             studentAnswerDisplay = q.options[studentAnswerRaw] || "Invalid Option";
+           } else {
+             studentAnswerDisplay = studentAnswerRaw;
+           }
+        }
+        // Escape quotes and commas in the answer
+        return `"${studentAnswerDisplay.replace(/"/g, '""').replace(/,|\r?\n|\r/g, ' ')}"`;
+      });
+
+      return [studentName, date, scorePercent, correctAnswers, totalQuestions, ...answers].join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+
+    // Create a Blob and trigger download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    if (link.href) {
+      URL.revokeObjectURL(link.href);
+    }
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.setAttribute('download', `${quizData.title.replace(/\s/g, '_')}_Analytics.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+
   if (selectedQuiz) {
     return (
       <div className="space-y-6">
-        <button
-          onClick={() => setSelectedQuiz(null)}
-          className="flex items-center text-primary hover:text-primary-dark transition text-sm font-semibold"
-        >
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to Analytics Overview
-        </button>
+        <div className="flex justify-between items-center">
+          <Button
+            variant="ghost"
+            onClick={() => setSelectedQuiz(null)}
+            className="flex items-center text-primary hover:text-primary-dark transition text-sm font-semibold"
+          >
+            <ArrowLeft className="w-4 h-4 mr-1" />
+            Back to Analytics Overview
+          </Button>
+           {selectedQuiz.attempts.length > 0 && (
+             <Button variant="success" size="sm" onClick={() => handleExportCSV(selectedQuiz)}>
+                <Download className="w-4 h-4 mr-2" />
+                Export Results to CSV
+             </Button>
+           )}
+        </div>
         <div>
           <h2 className="text-2xl font-bold text-gray-800">{selectedQuiz.title}</h2>
           <div className="flex space-x-4 text-sm text-gray-500 mt-1">
@@ -149,12 +216,12 @@ export function AnalyticsDashboard({ quizzes }: { quizzes: any[] }) {
                   <span>Avg. Score: {quiz.avgScore.toFixed(1)}%</span>
                 </div>
               </div>
-              <button
+              <Button
                 onClick={() => setSelectedQuiz(quiz)}
                 className="px-4 py-2 bg-primary text-white font-semibold rounded-lg shadow-md hover:bg-primary/90 transition text-sm"
               >
                 View Results
-              </button>
+              </Button>
             </div>
           ))}
         </div>

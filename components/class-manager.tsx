@@ -6,6 +6,7 @@ import { Copy, Users, PlusCircle, Loader2, ArrowLeft, Trash2 } from "lucide-reac
 import { db } from "@/lib/firebase"
 import { appId } from "@/lib/config"
 import { getAuth } from "firebase/auth"
+import { Button } from "@/components/ui/button" // Import the Button component
 
 export function ClassManager() {
   const [classes, setClasses] = useState<Array<{ id: string; name: string; code: string; createdAt: string }>>([])
@@ -132,13 +133,14 @@ export function ClassManager() {
   if (selectedClass) {
     return (
         <div className="space-y-6">
-            <button
+            <Button
+                variant="ghost"
                 onClick={() => setSelectedClass(null)}
                 className="flex items-center text-primary hover:text-primary-dark transition text-sm font-semibold"
             >
                 <ArrowLeft className="w-4 h-4 mr-1" />
                 Back to All Classes
-            </button>
+            </Button>
             <h2 className="text-2xl font-bold text-gray-800">Roster for: {selectedClass.name}</h2>
             {loadingStudents ? (
                 <div className="flex justify-center items-center h-24">
@@ -210,14 +212,17 @@ export function ClassManager() {
               key={c.id}
               className="p-4 bg-white rounded-xl shadow-md border border-gray-100 flex justify-between items-center"
             >
-              <button onClick={() => setSelectedClass(c)} className="text-left flex-grow">
-                <h3 className="text-lg font-semibold text-gray-800 hover:text-primary transition">{c.name}</h3>
+              <div className="flex-grow">
+                <h3 className="text-lg font-semibold text-gray-800">{c.name}</h3>
                 <p className="text-sm text-gray-500">Created: {new Date(c.createdAt).toLocaleDateString()}</p>
                 <p className="text-xs text-gray-600 mt-1">
                   Students joined: <span className="font-semibold text-primary">{studentCounts[c.id] ?? 0}</span>
                 </p>
-              </button>
+              </div>
               <div className="flex items-center gap-2 flex-shrink-0 ml-4">
+                <Button variant="outline" size="sm" onClick={() => setSelectedClass(c)}>
+                  View Students
+                </Button>
                 <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-800 text-sm font-semibold">{c.code}</span>
                 <button
                   onClick={() => copy(c.code)}
